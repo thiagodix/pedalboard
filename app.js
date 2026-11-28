@@ -323,6 +323,7 @@ function abreMenu() {
   d('Shift + arrastar: ajuste fino');
   d('Toque duplo no knob: valor original');
   d('Teclas 1 a 8: trocar de preset');
+  d('Atraso alto? Bluetooth soma 150 a 300 ms: use fone com fio.');
   d('Tecla T: liga e desliga o afinador (deixa o som mudo)');
   d('Todos os pedais são true bypass: desligado, o sinal passa direto');
 
@@ -423,12 +424,42 @@ async function escolheEntrada() {
   }
 }
 
+/** Contexto de áudio com o menor atraso que o navegador/aparelho permitir. */
+function criaContexto() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  try { return new AC({ latencyHint: 0 }); }            // 0 = o mínimo possível
+  catch (e) { return new AC({ latencyHint: 'interactive' }); }
+}
+
+/** Atraso estimado, em ms: entrada (do aparelho) + saída (buffer do navegador e do aparelho). */
+function atrasoMs() {
+  if (!ctx) return null;
+  const trilha = fonte && fonte.mediaStream && fonte.mediaStream.getAudioTracks()[0];
+  const cfg = trilha && trilha.getSettings ? trilha.getSettings() : {};
+  const entrada = (cfg.latency || 0) * 1000;
+  const saida = ((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000;
+  return { entrada, saida, total: entrada + saida };
+}
+
+function mostraAtraso() {
+  const el = $('#latencia');
+  const a = atrasoMs();
+  if (!el || !a) return;
+  const t = Math.round(a.total);
+  el.textContent = '⏱ ' + t + ' ms';
+  el.className = t >= 80 ? 'alto' : t >= 35 ? 'medio' : 'bom';
+  el.title = `Atraso estimado: entrada ${Math.round(a.entrada)} ms + saída ${Math.round(a.saida)} ms. `
+    + 'Fone Bluetooth soma 150 a 300 ms: use fone com fio ou a saída da interface.';
+  el.hidden = false;
+}
+setInterval(mostraAtraso, 2000);
+
 /** Passo 2: abre a entrada escolhida e monta a cadeia. */
 async function liga(deviceId) {
   const entrada = await navigator.mediaDevices.getUserMedia(restricoes(deviceId));
   estado.entradaId = deviceId || '';
 
-  ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+  ctx = criaContexto();
   await ctx.audioWorklet.addModule('gt-processor.js');
 
   fonte = ctx.createMediaStreamSource(entrada);
@@ -452,8 +483,11 @@ async function liga(deviceId) {
   salva();
   $('#escolhaEntrada').hidden = true;
   $('#inicio').hidden = true;
-  const atraso = Math.round((ctx.baseLatency + (ctx.outputLatency || 0)) * 1000);
-  mostra(`Entrando por: ${estado.entradaNome || 'entrada padrão'} · ${atraso} ms`, 5200);
+  mostraAtraso();
+  const total = Math.round((atrasoMs() || { total: 0 }).total);
+  mostra(total >= 80
+    ? `Atraso alto: ${total} ms. Se estiver com fone Bluetooth, troque por um com fio.`
+    : `Entrando por: ${estado.entradaNome || 'entrada padrão'} · atraso ~${total} ms`, total >= 80 ? 8000 : 5200);
   medeEntrada();
 }
 

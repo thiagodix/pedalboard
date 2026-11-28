@@ -10,7 +10,7 @@
 
 'use strict';
 
-const JANELA_MS = 40;      // tamanho do ciclo de leitura
+const JANELA_MS = 32;      // tamanho do ciclo de leitura
 const BORDA = 0.15;        // fração do ciclo gasta em cada troca
 
 function suave(x) { return x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); }

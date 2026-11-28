@@ -241,6 +241,27 @@ def main():
         print(f"   diferença máxima: {dif:.2e}")
         check(dif < 1e-6, "com todos desligados a saída é idêntica à de uma cadeia sem pedais")
 
+        print("Latência")
+        atraso = page.evaluate("""
+        async () => {
+          const c = new OfflineAudioContext(1, 8000, 48000);
+          await c.audioWorklet.addModule('gt-processor.js');
+          const r = montaCadeia(c, ORDEM_PEDAIS);
+          const b = c.createBuffer(1, 8000, 48000);
+          b.getChannelData(0)[1000] = 0.3;                       // um estalo no amostra 1000
+          const s = c.createBufferSource(); s.buffer = b; s.connect(r.entrada); r.saida.connect(c.destination); s.start();
+          const o = (await c.startRendering()).getChannelData(0);
+          let m = 0, pos = -1;
+          for (let i = 0; i < o.length; i++) if (Math.abs(o[i]) > m) { m = Math.abs(o[i]); pos = i; }
+          return pos - 1000;
+        }
+        """)
+        print(f"   atraso da cadeia com tudo desligado: {atraso} amostras")
+        check(atraso == 0, "a cadeia com os pedais desligados não adiciona atraso (0 amostras)")
+        txt = page.inner_text("#latencia")
+        print(f"   indicador: {txt}")
+        check("ms" in txt, "o indicador de atraso aparece no topo")
+
         print("Afinador")
         page.evaluate("(id) => window.__pb.aplicaPreset(id)", "limpo")
         page.click('[data-pedal="tuner"] .foot')

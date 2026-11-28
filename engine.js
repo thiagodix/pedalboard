@@ -230,21 +230,19 @@ function montaCadeia(ctx, ordem) {
     anterior = b.saida;
     blocos[id] = b;
   }
-  // Proteção de saída: limitador rápido e, depois dele, um teto que não deixa
-  // nenhum pico passar de 0 dBFS, por mais drive e feedback que se coloque.
-  const limite = ctx.createDynamicsCompressor();
-  limite.threshold.value = -6; limite.ratio.value = 20;
-  limite.attack.value = 0.001; limite.release.value = 0.08; limite.knee.value = 0;
+  // Proteção de saída SEM atraso: um teto suave (tanh) que não deixa nenhum pico
+  // passar de 0 dBFS, por mais drive e feedback que se coloque. (O compressor do
+  // Web Audio foi retirado: ele atrasa o som em ~6 ms por causa do lookahead.)
   const volume = ctx.createGain();
   const teto = ctx.createWaveShaper();
-  teto.oversample = '2x';
+  teto.oversample = 'none';            // oversampling também adicionaria atraso
   const n = 4096, c = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const x = (i / (n - 1)) * 2 - 1;
     c[i] = Math.tanh(x * 1.35) / Math.tanh(1.35) * 0.985;
   }
   teto.curve = c;
-  anterior.connect(limite); limite.connect(volume); volume.connect(teto);
+  anterior.connect(volume); volume.connect(teto);
   return { entrada, saida: teto, blocos, volume };
 }
 

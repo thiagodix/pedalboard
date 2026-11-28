@@ -9,6 +9,7 @@ distorção → detune → chorus → delay**, com oito presets, tudo em true by
   para a saída (o teste compara com uma cadeia sem pedais e a diferença é zero).
 - **Afinador:** ligado, deixa a saída muda e mostra nota, Hz e cents. Tecla `T`.
 - **Detune:** de -50 a +50 cents (`gt-processor.js`).
+- **Latência:** o app pede ao navegador o menor atraso possível, não usa compressor nem oversampling na saída (a cadeia com tudo desligado atrasa 0 amostras) e mostra o atraso estimado no topo (⏱).
 - Footswitch, arrastar o knob, toque duplo para o valor original, teclas `1` a `8`.
   Use fone de ouvido.
 
